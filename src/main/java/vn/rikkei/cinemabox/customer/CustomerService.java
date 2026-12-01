@@ -1,7 +1,14 @@
 package vn.rikkei.cinemabox.customer;
 
 import jakarta.transaction.Transactional;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import vn.rikkei.cinemabox.common.BadRequestException;
+import vn.rikkei.cinemabox.common.DuplicateException;
+import vn.rikkei.cinemabox.common.PageResponse;
 import vn.rikkei.cinemabox.common.ResourceNotFoundException;
 
 @Service
@@ -17,5 +24,31 @@ public class CustomerService {
         Customer customer = customerRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng id=" + id));
         return CustomerResponse.from(customer);
+    }
+
+    public CustomerResponse create(CreateCustomerRequest req) {
+        if (customerRepository.existsByEmail(req.email())) {
+            throw new DuplicateException("Email đã tồn tại: " + req.email());
+        }
+        Customer customer = new Customer();
+        customer.setFullName(req.fullName());
+        customer.setEmail(req.email());
+        customer.setPhone(req.phone());
+        customer.setMemberLevel(req.memberLevel() != null ? req.memberLevel() : "STANDARD");
+        try {
+            Customer saved = customerRepository.saveAndFlush(customer);
+            return CustomerResponse.from(saved);
+        } catch (DataIntegrityViolationException ex) {
+            throw new DuplicateException("Email đã tồn tại: " + req.email());
+        }
+    }
+
+    public PageResponse<CustomerResponse> list(int page, int size) {
+        if (page < 0 || size < 1 || size > 30) {
+            throw new BadRequestException("Tham số phân trang không hợp lệ: page >= 0 và size từ 1 đến 30");
+        }
+        Page<Customer> p = customerRepository.findAll(
+                PageRequest.of(page, size, Sort.by("email").ascending()));
+        return PageResponse.from(p.map(CustomerResponse::from));
     }
 }
