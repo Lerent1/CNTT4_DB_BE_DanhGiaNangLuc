@@ -1,8 +1,8 @@
 # Bài làm CinemaBox – Database + Backend
 
-Họ tên:
+Họ tên: Nguyễn Tuấn Minh
 Mã sinh viên:
-Lớp:
+Lớp: CNTT4
 
 ## Pha 1 (không dùng AI)
 
